@@ -1,0 +1,30 @@
+# Entwicklungs-Setup für den Rheinwerk-Workshop „Claude Code in der Praxis".
+#
+#   Starten:  docker compose up        (erstes Mal baut das Image, ein paar Minuten)
+#   App:      http://localhost:3000
+#   Stoppen:  Strg-C  (oder in neuem Terminal: docker compose down)
+#
+# Claude Code startet ihr DANEBEN im Projektordner (auf eurem Rechner, nicht im
+# Container) — eure Code-Änderungen sind über das Volume sofort in der App sichtbar.
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      # Host-Port konfigurierbar, falls 3000 belegt ist:  HOST_PORT=3001 docker compose up
+      - "${HOST_PORT:-3000}:3000"
+    volumes:
+      # Quellcode live in den Container gemountet — Änderungen wirken sofort.
+      - .:/rails
+    environment:
+      RAILS_ENV: development
+    stdin_open: true
+    tty: true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
