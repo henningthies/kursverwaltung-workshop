@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1
+# Entwicklungs-Setup für den Rheinwerk-Workshop — NICHT für Produktion.
+# (Für Produktion/Kamal: siehe das normale `Dockerfile`.)
+#
+# Der App-Code wird zur Laufzeit per Volume gemountet (siehe docker-compose.yml),
+# damit Änderungen sofort wirken. Hier werden nur die Gems vorab installiert.
+
+ARG RUBY_VERSION=3.4.5
+FROM docker.io/library/ruby:$RUBY_VERSION-slim
+
+# Laufzeit- + Build-Pakete für Rails 8:
+# SQLite (Datei-DB), libvips (Active Storage), Build-Tools für native Gem-Extensions.
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      build-essential git curl pkg-config \
+      libsqlite3-0 sqlite3 libvips libyaml-dev && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+WORKDIR /rails
+
+ENV RAILS_ENV="development" \
+    BINDING="0.0.0.0" \
+    PORT="3000"
+
+# Gems vorab installieren. Bundle liegt unter /usr/local/bundle (Default) — also
+# AUSSERHALB von /rails. Der Code-Mount auf /rails überschreibt es daher nicht.
+COPY Gemfile Gemfile.lock ./
+RUN bundle install && gem install foreman
+
+EXPOSE 3000
+
+# Start: alte PID-Datei entfernen, DB anlegen/migrieren (bei frischer DB seedet
+# db:prepare automatisch den Demo-Katalog), dann web-Server + Tailwind-Watcher.
+CMD ["bash", "-c", "rm -f tmp/pids/server.pid; bin/rails db:prepare && bin/dev"]

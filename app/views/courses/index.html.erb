@@ -1,0 +1,32 @@
+<% content_for :title, "Kurse" %>
+
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Kurse</h1>
+  <div class="flex items-center gap-3">
+    <%= link_to "Dashboard", admin_dashboard_path, class: "text-sm font-medium text-gray-600 hover:text-gray-900" %>
+    <%= link_to "Neuer Kurs", new_course_path, class: "rounded-lg bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-700" %>
+  </div>
+</div>
+
+<% if @courses.any? %>
+  <div class="space-y-3">
+    <% @courses.each do |course| %>
+      <%= link_to course, class: "block rounded-xl border border-gray-200 bg-white p-5 hover:border-gray-300 transition" do %>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold text-gray-900"><%= course.title %></h2>
+            <p class="text-sm text-gray-500 mt-1">
+              <%= course.instructor.presence || "Ohne Leitung" %>
+              · <%= price_display(course.price_cents) %>
+              · <%= pluralize(course.enrollments.confirmed.count, "Anmeldung", plural: "Anmeldungen") %>
+              · <%= pluralize(course.sessions.count, "Termin", plural: "Termine") %>
+            </p>
+          </div>
+          <%= course_status_badge(course) %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+<% else %>
+  <p class="text-gray-500">Noch keine Kurse vorhanden. <%= link_to "Ersten Kurs anlegen", new_course_path, class: "text-violet-600 hover:underline" %>.</p>
+<% end %>
